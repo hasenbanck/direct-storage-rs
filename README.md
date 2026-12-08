@@ -27,7 +27,7 @@ searching for the library [as documented](https://learn.microsoft.com/en-us/wind
 
 ## Version
 
-This crate currently targets DirectStorage version 1.3. How long we will
+This crate currently targets DirectStorage version 1.4. How long we will
 support older versions is not clear yet, but we may support older version
 with feature toggles if the need arises.
 
