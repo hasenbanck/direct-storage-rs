@@ -1,0 +1,157 @@
+// Hand-authored metadata vocabulary seed (NOT generated from headers).
+//
+// This file defines attribute types, not annotations for individual APIs. Header capture derives
+// their applications from compiler observations and supported header contracts; explicit RDL can
+// supply them too. The definitions make Windows.Win32.winmd self-contained.
+//
+// `Native` attributes preserve declaration identity and representation. Other attributes describe
+// contracts, target availability or type properties such as scoped enums. Consumer support differs
+// by attribute; see docs/header-annotations.md.
+#[win32]
+mod Windows {
+    mod Win32 {
+        mod Metadata {
+            // Associates integer storage with an enum without changing the native signature.
+            // RDL: `#[associated_enum(EnumType)]` on parameters, returns and fields.
+            attribute AssociatedEnumAttribute {
+                fn(#[in] enumType: Type);
+            }
+            // Compiler-observed noreturn (`__declspec(noreturn)` or `[[noreturn]]`).
+            // RDL: `#[noreturn]`.
+            attribute DoesNotReturnAttribute {
+                fn();
+            }
+            // The caller should use the callable's result rather than accidentally discard it.
+            // Derived from unconditional SAL `_Check_return_` or `_Must_inspect_result_`.
+            // This is not a success predicate, purity promise or change to the signature.
+            // RDL: `#[must_use]`.
+            attribute MustUseAttribute {
+                fn();
+            }
+            // Records a string constant's encoding from its narrow or wide native literal.
+            // Constants are encoded as metadata fields.
+            // RDL: `#[encoding("...")]`.
+            attribute EncodingAttribute {
+                fn(#[in] encoding: String);
+            }
+            // Marks a native typedef whose written identity is retained, including pointer aliases.
+            // RDL: written as the `type NAME = TYPE;` form.
+            attribute NativeTypedefAttribute {
+                fn();
+            }
+            // An unnamed nested record, identified by its first owning native field position.
+            // Inline RDL records carry this implicitly; explicit declarations use anonymous(N).
+            attribute NativeAnonymousAttribute {
+                fn(#[in] position: i32);
+            }
+            // Required modifier after PTR for fixed 64-bit data-pointer storage (`__ptr64`).
+            attribute NativePointer64Attribute {
+                fn();
+            }
+            // Marks an output parameter as the callable's result: MIDL [retval], or a checked
+            // trailing COM returned-pointer contract. RDL: `#[retval]`.
+            attribute RetValAttribute {
+                fn();
+            }
+            // Restricts a declaration to specific processor architectures.
+            // Derived from target-specific declaration presence or shape, not OS versions.
+            // RDL: `#[arch(X86|X64|Arm64)]`.
+            attribute SupportedArchitectureAttribute {
+                fn(#[in] architecture: i32);
+            }
+            // Raises record or member alignment without changing a member's type.
+            // Derived from native alignment requests and validated record layout.
+            // RDL: `#[align(N)]` on records and members.
+            attribute AlignmentAttribute {
+                fn(#[in] alignment: i32);
+            }
+            // Caller-supplied extent at entry. Direction and ownership are separate.
+            // Derived from supported SAL capacities such as `_In_reads_` and `_Out_writes_`.
+            // Exactly one count source is required; omitted Boolean properties are false.
+            // RDL: `#[buffer(count)]`, `#[buffer(bytes(count))]`.
+            attribute BufferAttribute {
+                fn();
+                CountConst: u64,
+                CountParamIndex: u16,
+                Dereference: bool,
+                Bytes: bool,
+            }
+            // A buffer terminated by one zero element. Encoding, capacity and success are separate.
+            // Derived from supported SAL string contracts such as `_In_z_`.
+            // RDL: `#[null_terminated]`.
+            attribute NullTerminatedAttribute {
+                fn();
+            }
+            // A buffer terminated by two consecutive zero elements, typically a packed string list.
+            // Derived from SAL `_NullNull_terminated_` with an unambiguous buffer owner and phase.
+            // RDL: `#[null_null_terminated]`.
+            attribute NullNullTerminatedAttribute {
+                fn();
+            }
+            // Marks a parameter that is reserved and must be zero/null (SAL `_Reserved_`).
+            // RDL: `#[reserved]`.
+            attribute ReservedAttribute {
+                fn();
+            }
+            // The callee only reads storage reached through the parameter's outer data pointer.
+            // Derived from one unconditional SAL input contract: `_In_`, `_In_z_`, supported
+            // `_In_reads_*` forms, and their optional or recognized legacy equivalents.
+            // Classic IN, MIDL [in] and RPC input direction alone do not supply this contract.
+            // Does not qualify the native type, nested pointees, or access through other aliases.
+            // Direction, extent, nullability and lifetime remain separate. RDL: `#[read_only]`.
+            attribute ReadOnlyAttribute {
+                fn();
+            }
+            // Marks a COM out-pointer parameter (SAL `_COM_Outptr_` variants or MIDL [iid_is]).
+            // RDL: `#[iid_is]`.
+            attribute ComOutPtrAttribute {
+                fn();
+            }
+            // Marks an enum derived from a C++ scoped enum (`enum class`/`enum struct`),
+            // which has distinct name-lookup/conversion semantics from a plain C enum.
+            // RDL: `#[scoped]`.
+            attribute ScopedEnumAttribute {
+                fn();
+            }
+            // Records a compiler-observed bit-field member packed into a backing integer field.
+            // The C bit-field concept has no winmd representation, so consecutive bit-fields
+            // are coalesced into a single backing integer field (`_bitfield` /
+            // `_bitfield1` / ...) and each logical member is recorded here, one
+            // attribute instance per member, carrying the member's name, its bit
+            // offset within the backing field, and its width in bits. bindgen reads
+            // these to generate typed get/set accessors. Signedness of a multi-bit
+            // member is taken from the backing field unless MemberType is supplied.
+            // RDL: written as a C-like block on the backing field, e.g.
+            // `_bitfield: u8 { Name: bool: 1, _: 3, Other: u8: 4 }` (padding is `_`).
+            attribute NativeBitfieldAttribute {
+                fn(#[in] name: String, #[in] offset: i64, #[in] length: i64);
+                MemberType: Type,
+            }
+            // The header states contracts for this parameter that metadata does not express.
+            // Derived from retained SAL evidence or unpublishable buffer contracts.
+            // Consumers must not infer contracts from absent facts. RDL: `#[incomplete]`.
+            attribute IncompleteAttribute {
+                fn();
+            }
+            // Declaration deprecation with an optional message and relocated typedef ownership.
+            // Derived from Clang's DeprecatedAttr, including `[[deprecated]]` and `__declspec`.
+            // RDL: `#[deprecated]` or `#[deprecated("message")]`.
+            attribute DeprecatedAttribute {
+                fn();
+                fn(#[in] message: String);
+                TypedefName: String,
+            }
+            // Compiler-observed absolute inherited vtable slot. RDL: `#[override_slot(N)]`.
+            attribute NativeOverrideSlotAttribute {
+                fn(#[in] slot: u32);
+            }
+            // Marks native base storage, not an owning interface reference. Interface bases
+            // contain one vptr; sequential fields and record packing determine their offsets.
+            // Derived from the compiler's C++ base-subobject layout.
+            // RDL: `#[base]`.
+            attribute NativeBaseAttribute {
+                fn();
+            }
+        }
+    }
+}

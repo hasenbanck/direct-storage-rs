@@ -1,8 +1,16 @@
 [package]
 name = "api_gen"
 version = "0.0.0"
-edition = "2021"
+edition = "2024"
+rust-version = "1.95"
 publish = false
 
 [dependencies]
-windows-bindgen = "0.63"
+windows-bindgen = "0.101"
+windows-clang = { version = "0.101", features = ["projection"] }
+windows-clang-sys = "0.101"
+windows-default = "0.101"
+windows-metadata = "0.101"
+windows-rdl = "0.101"
+proc-macro2 = { version = "1", features = ["span-locations"] }
+syn = { version = "2", features = ["full"] }

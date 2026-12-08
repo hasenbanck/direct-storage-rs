@@ -12,14 +12,14 @@
 #![allow(non_camel_case_types)]
 #![warn(unused_qualifications)]
 
-use std::mem::{transmute_copy, ManuallyDrop};
+use std::mem::{ManuallyDrop, transmute_copy};
 
 use windows_core::Interface;
 
 mod bindings;
 #[cfg(feature = "loaded")]
 pub mod runtime_loaded;
-pub use bindings::Microsoft::Direct3D::DirectStorage::*;
+pub use bindings::*;
 
 /// Create a temporary "owned" copy inside a [`ManuallyDrop`] without increasing the refcount or
 /// moving away the source variable.
@@ -40,69 +40,6 @@ pub use bindings::Microsoft::Direct3D::DirectStorage::*;
 /// dropped.
 pub unsafe fn readonly_copy<Src: Interface, Dst>(src: &Src) -> ManuallyDrop<Option<Dst>> {
     unsafe { transmute_copy(src) }
-}
-
-/// Since DirectStorage is compiled with MSVC, we have to use it's rules for C bitfields.
-/// MSVC will only pack fields of the same type in the same backing field.
-///
-/// ```cpp
-/// struct DSTORAGE_REQUEST_OPTIONS {
-///      DSTORAGE_COMPRESSION_FORMAT CompressionFormat : 8;     // uint8_t  -> saved into A
-///      DSTORAGE_REQUEST_SOURCE_TYPE SourceType : 1;           // uint64_t -> packed together into B
-///      DSTORAGE_REQUEST_DESTINATION_TYPE DestinationType : 7; // uint64_t -> packed together into B
-///      UINT64 Reserved : 48;                                  // uint64_t -> packed together into B
-/// };
-///
-/// // Resulting layout:
-/// struct Storage {
-///      uint8_t A;
-///      uint8_t PADDING[7];
-///      uint64_t B;
-/// }
-/// ```
-impl DSTORAGE_REQUEST_OPTIONS {
-    pub fn CompressionFormat(&self) -> DSTORAGE_COMPRESSION_FORMAT {
-        DSTORAGE_COMPRESSION_FORMAT(self._bitfield1)
-    }
-
-    pub fn set_CompressionFormat(&mut self, value: DSTORAGE_COMPRESSION_FORMAT) {
-        self._bitfield1 = value.0;
-    }
-
-    pub fn GameAssetConditioningLibraryShuffleTransformType(
-        &self,
-    ) -> DSTORAGE_GACL_SHUFFLE_TRANSFORM_TYPE {
-        DSTORAGE_GACL_SHUFFLE_TRANSFORM_TYPE(self._bitfield2)
-    }
-
-    pub fn set_GameAssetConditioningLibraryShuffleTransformType(
-        &mut self,
-        value: DSTORAGE_GACL_SHUFFLE_TRANSFORM_TYPE,
-    ) {
-        self._bitfield2 = value.0;
-    }
-
-    pub fn SourceType(&self) -> DSTORAGE_REQUEST_SOURCE_TYPE {
-        let size = u64::BITS;
-        DSTORAGE_REQUEST_SOURCE_TYPE(self._bitfield3 << (size - 1) >> (size - 1))
-    }
-
-    pub fn set_SourceType(&mut self, value: DSTORAGE_REQUEST_SOURCE_TYPE) {
-        let mask = ((1 << 1) - 1) << 0;
-        self._bitfield3 &= !mask;
-        self._bitfield3 |= value.0 & mask;
-    }
-
-    pub fn DestinationType(&self) -> DSTORAGE_REQUEST_DESTINATION_TYPE {
-        let size = u64::BITS;
-        DSTORAGE_REQUEST_DESTINATION_TYPE(self._bitfield3 << (size - 8) >> (size - 8 + 1))
-    }
-
-    pub fn set_DestinationType(&mut self, value: DSTORAGE_REQUEST_DESTINATION_TYPE) {
-        let mask = ((1 << (8 - 1)) - 1) << 1;
-        self._bitfield3 &= !mask;
-        self._bitfield3 |= (value.0 << 1) & mask;
-    }
 }
 
 #[cfg(test)]
@@ -320,6 +257,12 @@ mod tests {
             DSTORAGE_COMPRESSION_FORMAT_GDEFLATE
         );
 
+        options.set_GaclTransformType(DSTORAGE_GACL_SHUFFLE_TRANSFORM_BC7);
+        assert_eq!(
+            options.GaclTransformType(),
+            DSTORAGE_GACL_SHUFFLE_TRANSFORM_BC7
+        );
+
         options.set_SourceType(DSTORAGE_REQUEST_SOURCE_MEMORY);
         assert_eq!(options.SourceType(), DSTORAGE_REQUEST_SOURCE_MEMORY);
 
@@ -330,6 +273,7 @@ mod tests {
         );
 
         options.set_CompressionFormat(DSTORAGE_COMPRESSION_FORMAT_NONE);
+        options.set_GaclTransformType(DSTORAGE_GACL_SHUFFLE_TRANSFORM_NONE);
         options.set_SourceType(DSTORAGE_REQUEST_SOURCE_FILE);
         options.set_DestinationType(DSTORAGE_REQUEST_DESTINATION_MEMORY);
 

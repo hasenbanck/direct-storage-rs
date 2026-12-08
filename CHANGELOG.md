@@ -1,6 +1,20 @@
 # Change Log
 
+## Unreleased
+
+- Targets [windows-rs `0.101`](https://github.com/microsoft/windows-rs/releases/tag/101), depending only on `windows-core` instead of `windows`
+- D3D12 types (`ID3D12Device`, `ID3D12Resource`, `ID3D12Fence`, `D3D12_BOX`, ...) and `HANDLE` now come from [`d3d12-agility`](https://github.com/Traverse-Research/d3d12-agility-rs) instead of `windows::Win32`
+- Bindings are generated straight from the DirectStorage headers with `windows-clang`, replacing the `win32metadata`-based `.winmd` pipeline.  This changes the API:
+  - All items live at the crate root instead of `Microsoft::Direct3D::DirectStorage`
+  - Enums and flags are plain integer aliases with constants instead of newtypes
+  - Methods returning a bare `HRESULT` (`GetFileInformation()`, `SetStagingBufferSize()`, `CompressBuffer()`, ...) no longer return `Result`; call `.ok()`
+  - `RetrieveErrorRecord()` and `Query()` take an out-pointer instead of returning the value
+  - `Name` fields are `*const i8` instead of `PCSTR`, and wide-string parameters such as the `OpenFile()` path are `*const u16` instead of `PCWSTR`
+  - Flag parameters take the integer type from the header, e.g. `SetDebugFlags()` takes a `u32` while the `DSTORAGE_DEBUG_*` constants are `i32`
+  - `HANDLE` is a raw pointer alias instead of a newtype
+  - The `DSTORAGE_REQUEST_OPTIONS` bitfield accessors are generated, and use the field names from the header (`GaclTransformType()`)
 - Targets [DirectStorage v1.4.0](https://devblogs.microsoft.com/directx/directstorage-1-4-and-the-game-asset-conditioning-library-1-2-are-now-available/)
+- Increased MSRV of Rust to 1.95
 
 ## v0.7.1 (2025-09-09)
 
