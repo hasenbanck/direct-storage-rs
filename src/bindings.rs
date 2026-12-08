@@ -52,6 +52,13 @@ pub mod Microsoft {
                 windows_link::link!("dstorage" "system" fn DStorageSetConfiguration1(configuration : *const DSTORAGE_CONFIGURATION1) -> windows_core::HRESULT);
                 unsafe { DStorageSetConfiguration1(configuration).ok() }
             }
+            #[inline]
+            pub unsafe fn DStorageSetConfiguration2(
+                configuration: *const DSTORAGE_CONFIGURATION2,
+            ) -> windows_core::Result<()> {
+                windows_link::link!("dstorage" "system" fn DStorageSetConfiguration2(configuration : *const DSTORAGE_CONFIGURATION2) -> windows_core::HRESULT);
+                unsafe { DStorageSetConfiguration2(configuration).ok() }
+            }
             #[repr(transparent)]
             #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
             pub struct DSTORAGE_COMMAND_TYPE(pub i32);
@@ -81,6 +88,10 @@ pub mod Microsoft {
                 DSTORAGE_COMPRESSION_FORMAT(1u8);
             pub const DSTORAGE_COMPRESSION_FORMAT_NONE: DSTORAGE_COMPRESSION_FORMAT =
                 DSTORAGE_COMPRESSION_FORMAT(0u8);
+            pub const DSTORAGE_COMPRESSION_FORMAT_UNSPECIFIED: DSTORAGE_COMPRESSION_FORMAT =
+                DSTORAGE_COMPRESSION_FORMAT(15u8);
+            pub const DSTORAGE_COMPRESSION_FORMAT_ZSTD: DSTORAGE_COMPRESSION_FORMAT =
+                DSTORAGE_COMPRESSION_FORMAT(2u8);
             #[repr(transparent)]
             #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
             pub struct DSTORAGE_COMPRESSION_SUPPORT(pub u32);
@@ -151,6 +162,19 @@ pub mod Microsoft {
                 pub DisableGpuDecompressionMetacommand: windows_core::BOOL,
                 pub DisableGpuDecompression: windows_core::BOOL,
                 pub ForceFileBuffering: windows_core::BOOL,
+            }
+            #[repr(C)]
+            #[derive(Clone, Copy, Debug, Default, PartialEq)]
+            pub struct DSTORAGE_CONFIGURATION2 {
+                pub NumSubmitThreads: u32,
+                pub NumBuiltInCpuDecompressionThreads: i32,
+                pub ForceMappingLayer: windows_core::BOOL,
+                pub DisableBypassIO: windows_core::BOOL,
+                pub DisableTelemetry: windows_core::BOOL,
+                pub DisableGpuDecompressionMetacommand: windows_core::BOOL,
+                pub DisableGpuDecompression: windows_core::BOOL,
+                pub ForceFileBuffering: windows_core::BOOL,
+                pub CreatorID: windows_core::GUID,
             }
             pub const DSTORAGE_CUSTOM_COMPRESSION_0: DSTORAGE_COMPRESSION_FORMAT =
                 DSTORAGE_COMPRESSION_FORMAT(128u8);
@@ -427,6 +451,21 @@ pub mod Microsoft {
                     unsafe { core::mem::zeroed() }
                 }
             }
+            pub const DSTORAGE_GACL_SHUFFLE_TRANSFORM_BC1: DSTORAGE_GACL_SHUFFLE_TRANSFORM_TYPE =
+                DSTORAGE_GACL_SHUFFLE_TRANSFORM_TYPE(1u8);
+            pub const DSTORAGE_GACL_SHUFFLE_TRANSFORM_BC3: DSTORAGE_GACL_SHUFFLE_TRANSFORM_TYPE =
+                DSTORAGE_GACL_SHUFFLE_TRANSFORM_TYPE(2u8);
+            pub const DSTORAGE_GACL_SHUFFLE_TRANSFORM_BC4: DSTORAGE_GACL_SHUFFLE_TRANSFORM_TYPE =
+                DSTORAGE_GACL_SHUFFLE_TRANSFORM_TYPE(3u8);
+            pub const DSTORAGE_GACL_SHUFFLE_TRANSFORM_BC5: DSTORAGE_GACL_SHUFFLE_TRANSFORM_TYPE =
+                DSTORAGE_GACL_SHUFFLE_TRANSFORM_TYPE(4u8);
+            pub const DSTORAGE_GACL_SHUFFLE_TRANSFORM_BC7: DSTORAGE_GACL_SHUFFLE_TRANSFORM_TYPE =
+                DSTORAGE_GACL_SHUFFLE_TRANSFORM_TYPE(5u8);
+            pub const DSTORAGE_GACL_SHUFFLE_TRANSFORM_NONE: DSTORAGE_GACL_SHUFFLE_TRANSFORM_TYPE =
+                DSTORAGE_GACL_SHUFFLE_TRANSFORM_TYPE(0u8);
+            #[repr(transparent)]
+            #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+            pub struct DSTORAGE_GACL_SHUFFLE_TRANSFORM_TYPE(pub u8);
             #[repr(transparent)]
             #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
             pub struct DSTORAGE_GET_REQUEST_FLAGS(pub u32);
@@ -494,8 +533,28 @@ pub mod Microsoft {
             }
             #[repr(C)]
             #[derive(Clone, Debug, Default, PartialEq)]
+            pub struct DSTORAGE_QUEUE_DESC1 {
+                pub SourceType: DSTORAGE_REQUEST_SOURCE_TYPE,
+                pub Capacity: u16,
+                pub Priority: DSTORAGE_PRIORITY,
+                pub Name: windows_core::PCSTR,
+                pub Device: core::mem::ManuallyDrop<
+                    Option<windows::Win32::Graphics::Direct3D12::ID3D12Device>,
+                >,
+                pub CompressionFormat: DSTORAGE_COMPRESSION_FORMAT,
+                pub UsesGaclShuffleTransform: windows_core::BOOL,
+            }
+            #[repr(C)]
+            #[derive(Clone, Debug, Default, PartialEq)]
             pub struct DSTORAGE_QUEUE_INFO {
                 pub Desc: DSTORAGE_QUEUE_DESC,
+                pub EmptySlotCount: u16,
+                pub RequestCountUntilAutoSubmit: u16,
+            }
+            #[repr(C)]
+            #[derive(Clone, Debug, Default, PartialEq)]
+            pub struct DSTORAGE_QUEUE_INFO1 {
+                pub Desc: DSTORAGE_QUEUE_DESC1,
                 pub EmptySlotCount: u16,
                 pub RequestCountUntilAutoSubmit: u16,
             }
@@ -538,8 +597,9 @@ pub mod Microsoft {
             #[derive(Clone, Copy, Debug, PartialEq)]
             pub struct DSTORAGE_REQUEST_OPTIONS {
                 pub _bitfield1: u8,
-                pub Reserved1: [u8; 7],
-                pub _bitfield2: u64,
+                pub _bitfield2: u8,
+                pub Reserved1: [u8; 6],
+                pub _bitfield3: u64,
             }
             impl Default for DSTORAGE_REQUEST_OPTIONS {
                 fn default() -> Self {
@@ -553,7 +613,7 @@ pub mod Microsoft {
             #[repr(transparent)]
             #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
             pub struct DSTORAGE_REQUEST_SOURCE_TYPE(pub u64);
-            pub const DSTORAGE_SDK_VERSION: u32 = 300u32;
+            pub const DSTORAGE_SDK_VERSION: u32 = 400u32;
             #[repr(C)]
             pub union DSTORAGE_SOURCE {
                 pub Memory: DSTORAGE_SOURCE_MEMORY,
@@ -662,6 +722,8 @@ pub mod Microsoft {
                 windows_core::HRESULT(0x89240008_u32 as _);
             pub const E_DSTORAGE_RESERVED_FIELDS: windows_core::HRESULT =
                 windows_core::HRESULT(0x8924000C_u32 as _);
+            pub const E_DSTORAGE_SCRATCH_BUFFER_TOO_SMALL: windows_core::HRESULT =
+                windows_core::HRESULT(0x89240042_u32 as _);
             pub const E_DSTORAGE_STAGING_BUFFER_LOCKED: windows_core::HRESULT =
                 windows_core::HRESULT(0x8924001F_u32 as _);
             pub const E_DSTORAGE_STAGING_BUFFER_TOO_SMALL: windows_core::HRESULT =
@@ -690,7 +752,7 @@ pub mod Microsoft {
             windows_core::imp::define_interface!(
                 IDStorageCompressionCodec,
                 IDStorageCompressionCodec_Vtbl,
-                0x84ef5121_9b43_4d03_b5c1_cc34606b262d
+                0x84EF5121_9B43_4D03_B5C1_CC34606B262D
             );
             windows_core::imp::interface_hierarchy!(
                 IDStorageCompressionCodec,
@@ -880,7 +942,7 @@ pub mod Microsoft {
             windows_core::imp::define_interface!(
                 IDStorageCustomDecompressionQueue,
                 IDStorageCustomDecompressionQueue_Vtbl,
-                0x97179b2f_2c21_49ca_8291_4e1bf4a160df
+                0x97179B2F_2C21_49CA_8291_4E1BF4A160DF
             );
             windows_core::imp::interface_hierarchy!(
                 IDStorageCustomDecompressionQueue,
@@ -1031,7 +1093,7 @@ pub mod Microsoft {
             windows_core::imp::define_interface!(
                 IDStorageCustomDecompressionQueue1,
                 IDStorageCustomDecompressionQueue1_Vtbl,
-                0x0d47c6c9_e61a_4706_93b4_68bfe3f4aa4a
+                0x0D47C6C9_E61A_4706_93B4_68BFE3F4AA4A
             );
             impl core::ops::Deref for IDStorageCustomDecompressionQueue1 {
                 type Target = IDStorageCustomDecompressionQueue;
@@ -1130,7 +1192,7 @@ pub mod Microsoft {
             windows_core::imp::define_interface!(
                 IDStorageFactory,
                 IDStorageFactory_Vtbl,
-                0x6924ea0c_c3cd_4826_b10a_f64f4ed927c1
+                0x6924EA0C_C3CD_4826_B10A_F64F4ED927C1
             );
             windows_core::imp::interface_hierarchy!(IDStorageFactory, windows_core::IUnknown);
             impl IDStorageFactory {
@@ -1371,9 +1433,99 @@ pub mod Microsoft {
             }
             impl windows_core::RuntimeName for IDStorageFactory {}
             windows_core::imp::define_interface!(
+                IDStorageFactory1,
+                IDStorageFactory1_Vtbl,
+                0x1E0DA17E_B6D9_4C17_91B0_E57AE9BDA12E
+            );
+            impl core::ops::Deref for IDStorageFactory1 {
+                type Target = IDStorageFactory;
+                fn deref(&self) -> &Self::Target {
+                    unsafe { core::mem::transmute(self) }
+                }
+            }
+            windows_core::imp::interface_hierarchy!(
+                IDStorageFactory1,
+                windows_core::IUnknown,
+                IDStorageFactory
+            );
+            impl IDStorageFactory1 {
+                pub unsafe fn CreateQueue1<T>(
+                    &self,
+                    desc: *const DSTORAGE_QUEUE_DESC1,
+                ) -> windows_core::Result<T>
+                where
+                    T: windows_core::Interface,
+                {
+                    let mut result__ = core::ptr::null_mut();
+                    unsafe {
+                        (windows_core::Interface::vtable(self).CreateQueue1)(
+                            windows_core::Interface::as_raw(self),
+                            core::mem::transmute(desc),
+                            &T::IID,
+                            &mut result__,
+                        )
+                        .and_then(|| windows_core::Type::from_abi(result__))
+                    }
+                }
+            }
+            #[repr(C)]
+            #[doc(hidden)]
+            pub struct IDStorageFactory1_Vtbl {
+                pub base__: IDStorageFactory_Vtbl,
+                pub CreateQueue1: unsafe extern "system" fn(
+                    *mut core::ffi::c_void,
+                    *const DSTORAGE_QUEUE_DESC1,
+                    *const windows_core::GUID,
+                    *mut *mut core::ffi::c_void,
+                )
+                    -> windows_core::HRESULT,
+            }
+            pub trait IDStorageFactory1_Impl: IDStorageFactory_Impl {
+                fn CreateQueue1(
+                    &self,
+                    desc: *const DSTORAGE_QUEUE_DESC1,
+                    riid: *const windows_core::GUID,
+                    ppv: *mut *mut core::ffi::c_void,
+                ) -> windows_core::Result<()>;
+            }
+            impl IDStorageFactory1_Vtbl {
+                pub const fn new<Identity: IDStorageFactory1_Impl, const OFFSET: isize>() -> Self {
+                    unsafe extern "system" fn CreateQueue1<
+                        Identity: IDStorageFactory1_Impl,
+                        const OFFSET: isize,
+                    >(
+                        this: *mut core::ffi::c_void,
+                        desc: *const DSTORAGE_QUEUE_DESC1,
+                        riid: *const windows_core::GUID,
+                        ppv: *mut *mut core::ffi::c_void,
+                    ) -> windows_core::HRESULT {
+                        unsafe {
+                            let this: &Identity =
+                                &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                            IDStorageFactory1_Impl::CreateQueue1(
+                                this,
+                                core::mem::transmute_copy(&desc),
+                                core::mem::transmute_copy(&riid),
+                                core::mem::transmute_copy(&ppv),
+                            )
+                            .into()
+                        }
+                    }
+                    Self {
+                        base__: IDStorageFactory_Vtbl::new::<Identity, OFFSET>(),
+                        CreateQueue1: CreateQueue1::<Identity, OFFSET>,
+                    }
+                }
+                pub fn matches(iid: &windows_core::GUID) -> bool {
+                    iid == &<IDStorageFactory1 as windows_core::Interface>::IID
+                        || iid == &<IDStorageFactory as windows_core::Interface>::IID
+                }
+            }
+            impl windows_core::RuntimeName for IDStorageFactory1 {}
+            windows_core::imp::define_interface!(
                 IDStorageFile,
                 IDStorageFile_Vtbl,
-                0x5de95e7b_955a_4868_a73c_243b29f4b8da
+                0x5DE95E7B_955A_4868_A73C_243B29F4B8DA
             );
             windows_core::imp::interface_hierarchy!(IDStorageFile, windows_core::IUnknown);
             impl IDStorageFile {
@@ -1460,7 +1612,7 @@ pub mod Microsoft {
             windows_core::imp::define_interface!(
                 IDStorageQueue,
                 IDStorageQueue_Vtbl,
-                0xcfdbd83f_9e06_4fda_8ea5_69042137f49b
+                0xCFDBD83F_9E06_4FDA_8EA5_69042137F49B
             );
             windows_core::imp::interface_hierarchy!(IDStorageQueue, windows_core::IUnknown);
             impl IDStorageQueue {
@@ -1747,7 +1899,7 @@ pub mod Microsoft {
             windows_core::imp::define_interface!(
                 IDStorageQueue1,
                 IDStorageQueue1_Vtbl,
-                0xdd2f482c_5eff_41e8_9c9e_d2374b278128
+                0xDD2F482C_5EFF_41E8_9C9E_D2374B278128
             );
             impl core::ops::Deref for IDStorageQueue1 {
                 type Target = IDStorageQueue;
@@ -1814,7 +1966,7 @@ pub mod Microsoft {
             windows_core::imp::define_interface!(
                 IDStorageQueue2,
                 IDStorageQueue2_Vtbl,
-                0xb1c9d643_3a49_44a2_b46f_653649470d18
+                0xB1C9D643_3A49_44A2_B46F_653649470D18
             );
             impl core::ops::Deref for IDStorageQueue2 {
                 type Target = IDStorageQueue1;
@@ -1890,7 +2042,7 @@ pub mod Microsoft {
             windows_core::imp::define_interface!(
                 IDStorageQueue3,
                 IDStorageQueue3_Vtbl,
-                0xdeb54c52_eca8_46b3_82a7_031b72262653
+                0xDEB54C52_ECA8_46B3_82A7_031B72262653
             );
             impl core::ops::Deref for IDStorageQueue3 {
                 type Target = IDStorageQueue2;
@@ -1990,9 +2142,77 @@ pub mod Microsoft {
             }
             impl windows_core::RuntimeName for IDStorageQueue3 {}
             windows_core::imp::define_interface!(
+                IDStorageQueue4,
+                IDStorageQueue4_Vtbl,
+                0x639FF1A7_739E_4291_B672_C721C5F2A3DA
+            );
+            impl core::ops::Deref for IDStorageQueue4 {
+                type Target = IDStorageQueue3;
+                fn deref(&self) -> &Self::Target {
+                    unsafe { core::mem::transmute(self) }
+                }
+            }
+            windows_core::imp::interface_hierarchy!(
+                IDStorageQueue4,
+                windows_core::IUnknown,
+                IDStorageQueue,
+                IDStorageQueue1,
+                IDStorageQueue2,
+                IDStorageQueue3
+            );
+            impl IDStorageQueue4 {
+                pub unsafe fn Query1(&self, info: *mut DSTORAGE_QUEUE_INFO1) {
+                    unsafe {
+                        (windows_core::Interface::vtable(self).Query1)(
+                            windows_core::Interface::as_raw(self),
+                            core::mem::transmute(info),
+                        )
+                    }
+                }
+            }
+            #[repr(C)]
+            #[doc(hidden)]
+            pub struct IDStorageQueue4_Vtbl {
+                pub base__: IDStorageQueue3_Vtbl,
+                pub Query1:
+                    unsafe extern "system" fn(*mut core::ffi::c_void, *mut DSTORAGE_QUEUE_INFO1),
+            }
+            pub trait IDStorageQueue4_Impl: IDStorageQueue3_Impl {
+                fn Query1(&self, info: *mut DSTORAGE_QUEUE_INFO1);
+            }
+            impl IDStorageQueue4_Vtbl {
+                pub const fn new<Identity: IDStorageQueue4_Impl, const OFFSET: isize>() -> Self {
+                    unsafe extern "system" fn Query1<
+                        Identity: IDStorageQueue4_Impl,
+                        const OFFSET: isize,
+                    >(
+                        this: *mut core::ffi::c_void,
+                        info: *mut DSTORAGE_QUEUE_INFO1,
+                    ) {
+                        unsafe {
+                            let this: &Identity =
+                                &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                            IDStorageQueue4_Impl::Query1(this, core::mem::transmute_copy(&info))
+                        }
+                    }
+                    Self {
+                        base__: IDStorageQueue3_Vtbl::new::<Identity, OFFSET>(),
+                        Query1: Query1::<Identity, OFFSET>,
+                    }
+                }
+                pub fn matches(iid: &windows_core::GUID) -> bool {
+                    iid == &<IDStorageQueue4 as windows_core::Interface>::IID
+                        || iid == &<IDStorageQueue as windows_core::Interface>::IID
+                        || iid == &<IDStorageQueue1 as windows_core::Interface>::IID
+                        || iid == &<IDStorageQueue2 as windows_core::Interface>::IID
+                        || iid == &<IDStorageQueue3 as windows_core::Interface>::IID
+                }
+            }
+            impl windows_core::RuntimeName for IDStorageQueue4 {}
+            windows_core::imp::define_interface!(
                 IDStorageStatusArray,
                 IDStorageStatusArray_Vtbl,
-                0x82397587_7cd5_453b_a02e_31379bd64656
+                0x82397587_7CD5_453B_A02E_31379BD64656
             );
             windows_core::imp::interface_hierarchy!(IDStorageStatusArray, windows_core::IUnknown);
             impl IDStorageStatusArray {
